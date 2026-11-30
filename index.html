@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Feed counter</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="app-header">
+        <span class="app-header-spacer" aria-hidden="true"></span>
+        <h1 class="title">Quarter-cans</h1>
+        <button
+          type="button"
+          id="btn-logs-open"
+          class="btn btn-logs-open"
+          aria-expanded="false"
+          aria-controls="logs-panel"
+        >
+          logs
+        </button>
+      </header>
+
+      <p class="counter-wrap">
+        <span id="counter" class="counter" aria-live="polite" aria-atomic="true">0</span>
+      </p>
+
+      <div class="feed-amount" role="group" aria-label="Quarters this feeding">
+        <span class="feed-amount-label">this feed</span>
+        <button type="button" id="btn-amount-minus" class="btn btn-amount" aria-label="Fewer quarters">−</button>
+        <span id="feed-amount" class="feed-amount-value" aria-live="polite">1</span>
+        <button type="button" id="btn-amount-plus" class="btn btn-amount" aria-label="More quarters">+</button>
+      </div>
+
+      <div class="controls" role="group" aria-label="Log feeding">
+        <button type="button" id="btn-log" class="btn btn-log">log feed</button>
+        <div class="controls-secondary">
+          <button type="button" id="btn-undo" class="btn btn-ghost">undo last</button>
+          <button type="button" id="btn-reset" class="btn btn-ghost">reset today</button>
+        </div>
+      </div>
+
+      <div id="feed-viz" class="feed-viz" aria-hidden="true">
+        <svg
+          id="feed-viz-svg"
+          class="feed-viz-svg"
+          viewBox="0 0 100 288"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <g class="quarter-can-stack">
+            <g class="quarter-can-ring" data-ring="0">
+              <path
+                class="quarter-circle wedge"
+                data-wedge="0"
+                transform="translate(48,48) scale(-1,-1)"
+                d="M 0 0 L 44 0 A 44 44 0 0 1 0 44 Z"
+              />
+              <path
+                class="quarter-circle wedge"
+                data-wedge="1"
+                transform="translate(52,48) scale(1,-1)"
+                d="M 0 0 L 44 0 A 44 44 0 0 1 0 44 Z"
+              />
+              <path
+                class="quarter-circle wedge"
+                data-wedge="2"
+                transform="translate(48,52) scale(-1,1)"
+                d="M 0 0 L 44 0 A 44 44 0 0 1 0 44 Z"
+              />
+              <path
+                class="quarter-circle wedge"
+                data-wedge="3"
+                transform="translate(52,52)"
+                d="M 0 0 L 44 0 A 44 44 0 0 1 0 44 Z"
+              />
+            </g>
+            <g class="quarter-can-ring" data-ring="1" transform="translate(0, 96)">
+              <path
+                class="quarter-circle wedge"
+                data-wedge="4"
+                transform="translate(48,48) scale(-1,-1)"
+                d="M 0 0 L 44 0 A 44 44 0 0 1 0 44 Z"
+              />
+              <path
+                class="quarter-circle wedge"
+                data-wedge="5"
+                transform="translate(52,48) scale(1,-1)"
+                d="M 0 0 L 44 0 A 44 44 0 0 1 0 44 Z"
+              />
+              <path
+                class="quarter-circle wedge"
+                data-wedge="6"
+                transform="translate(48,52) scale(-1,1)"
+                d="M 0 0 L 44 0 A 44 44 0 0 1 0 44 Z"
+              />
+              <path
+                class="quarter-circle wedge"
+                data-wedge="7"
+                transform="translate(52,52)"
+                d="M 0 0 L 44 0 A 44 44 0 0 1 0 44 Z"
+              />
+            </g>
+            <g class="quarter-can-ring" data-ring="2" transform="translate(0, 192)">
+              <path
+                class="quarter-circle wedge"
+                data-wedge="8"
+                transform="translate(48,48) scale(-1,-1)"
+                d="M 0 0 L 44 0 A 44 44 0 0 1 0 44 Z"
+              />
+              <path
+                class="quarter-circle wedge"
+                data-wedge="9"
+                transform="translate(52,48) scale(1,-1)"
+                d="M 0 0 L 44 0 A 44 44 0 0 1 0 44 Z"
+              />
+              <path
+                class="quarter-circle wedge"
+                data-wedge="10"
+                transform="translate(48,52) scale(-1,1)"
+                d="M 0 0 L 44 0 A 44 44 0 0 1 0 44 Z"
+              />
+              <path
+                class="quarter-circle wedge"
+                data-wedge="11"
+                transform="translate(52,52)"
+                d="M 0 0 L 44 0 A 44 44 0 0 1 0 44 Z"
+              />
+            </g>
+          </g>
+        </svg>
+      </div>
+    </main>
+
+    <div id="logs-backdrop" class="logs-backdrop" hidden></div>
+    <aside
+      id="logs-panel"
+      class="logs-panel"
+      aria-labelledby="logs-panel-title"
+      hidden
+    >
+      <header class="logs-panel-header">
+        <div class="logs-panel-heading">
+          <h2 id="logs-panel-title" class="logs-panel-title">Last 3 days</h2>
+          <p class="logs-panel-sub">Pacific time</p>
+        </div>
+        <button type="button" id="btn-logs-close" class="btn btn-ghost btn-logs-close">close</button>
+      </header>
+      <div id="logs-list" class="logs-list"></div>
+    </aside>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

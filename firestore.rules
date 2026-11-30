@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /feedEvents/{eventId} {
+      allow read: if true;
+
+      allow create: if request.resource.data.keys().hasOnly(["quarters", "createdAt"])
+        && request.resource.data.quarters is int
+        && request.resource.data.quarters >= 1
+        && request.resource.data.quarters <= 12
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if false;
+
+      // Undo / clear-today only touch recent docs; block wiping older log history.
+      allow delete: if resource.data.keys().hasOnly(["quarters", "createdAt"])
+        && resource.data.quarters is int
+        && resource.data.quarters >= 1
+        && resource.data.quarters <= 12
+        && resource.data.createdAt >= request.time - duration.value(48, 'h');
+    }
+
+  }
+}
