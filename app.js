@@ -1,54 +1,95 @@
-import { logFeedEvent, loadTodayState, undoLastFeed, clearTodayFeeds } from "./store.js";
+import {
+  logOrMergeFeedEvent,
+  logTreatEvent,
+  loadTodayState,
+  undoLastEvent,
+  clearTodayFeeds,
+} from "./store.js";
 import { refreshLogsPanelIfOpen } from "./logs-panel.js";
 
-const MAX_QUARTERS = 12; // 3 cans × 4 quarters
+const MAX_QUARTERS = 12;
+const FLUSH_MS = 650;
 
 const elCounter = document.getElementById("counter");
-const elFeedAmount = document.getElementById("feed-amount");
-const btnAmountMinus = document.getElementById("btn-amount-minus");
-const btnAmountPlus = document.getElementById("btn-amount-plus");
-const btnLog = document.getElementById("btn-log");
+const btnTreat = document.getElementById("btn-treat");
 const btnUndo = document.getElementById("btn-undo");
 const btnReset = document.getElementById("btn-reset");
 const elFeedVizSvg = document.getElementById("feed-viz-svg");
 const wedgePaths = document.querySelectorAll("#feed-viz [data-wedge]");
 
-let feedAmount = 1;
 let dayTotal = 0;
 let events = [];
+let pendingQuarters = 0;
+let flushTimer = null;
+let flushing = false;
 
-function clampFeedAmount(n, total) {
-  const room = Math.max(0, MAX_QUARTERS - total);
-  const hi = Math.max(1, room);
-  return Math.min(Math.max(1, Math.floor(n)), hi);
+function scheduleFlush() {
+  if (flushTimer) clearTimeout(flushTimer);
+  flushTimer = setTimeout(flushPending, FLUSH_MS);
 }
 
-function syncWedges(n) {
-  const cap = Math.min(n, MAX_QUARTERS);
+async function flushPending() {
+  flushTimer = null;
+  if (pendingQuarters <= 0 || flushing) return;
+  const batch = pendingQuarters;
+  pendingQuarters = 0;
+  flushing = true;
+  paint();
+  try {
+    applyState(await logOrMergeFeedEvent(batch));
+  } catch (err) {
+    console.error("Failed to log feed:", err);
+    pendingQuarters = batch;
+    paint();
+  } finally {
+    flushing = false;
+  }
+}
+
+function onWedgeTap(index) {
+  if (flushing) return;
+  if (index < dayTotal) return;
+  const nextPending = index - dayTotal + 1;
+  if (dayTotal + nextPending > MAX_QUARTERS) return;
+  pendingQuarters = nextPending;
+  paint();
+  scheduleFlush();
+}
+
+function syncWedges() {
   if (elFeedVizSvg) {
-    elFeedVizSvg.dataset.count = String(n);
+    elFeedVizSvg.dataset.count = String(dayTotal + pendingQuarters);
   }
   wedgePaths.forEach(function (el) {
     const i = Number.parseInt(el.getAttribute("data-wedge"), 10);
-    const fed = Number.isFinite(i) && i < cap;
-    el.classList.toggle("wedge-fed", fed);
-  });
-}
+    if (!Number.isFinite(i)) return;
+    const fed = i < dayTotal;
+    const pending = !fed && i < dayTotal + pendingQuarters;
+    const canAdd = dayTotal + (i - dayTotal + 1) <= MAX_QUARTERS;
+    const tappable = !fed && i >= dayTotal && i < MAX_QUARTERS && canAdd;
 
-function paintFeedAmount() {
-  const next = clampFeedAmount(feedAmount, dayTotal);
-  feedAmount = next;
-  elFeedAmount.textContent = String(feedAmount);
-  btnAmountMinus.disabled = feedAmount <= 1;
-  btnAmountPlus.disabled = dayTotal >= MAX_QUARTERS || feedAmount >= MAX_QUARTERS - dayTotal;
+    el.classList.toggle("wedge-fed", fed);
+    el.classList.toggle("wedge-pending", pending);
+    el.classList.toggle("wedge-tappable", tappable);
+    el.setAttribute("aria-pressed", fed || pending ? "true" : "false");
+    el.setAttribute("tabindex", tappable ? "0" : "-1");
+  });
 }
 
 function paint() {
   elCounter.textContent = String(dayTotal);
-  syncWedges(dayTotal);
-  btnLog.disabled = dayTotal >= MAX_QUARTERS;
-  btnUndo.disabled = events.length === 0;
-  paintFeedAmount();
+  syncWedges();
+  const atMax = dayTotal + pendingQuarters >= MAX_QUARTERS;
+  const busy = pendingQuarters > 0;
+  btnTreat.disabled = busy;
+  btnUndo.disabled = events.length === 0 || busy;
+  btnReset.disabled = events.length === 0 || busy;
+  elFeedVizSvg.setAttribute(
+    "aria-label",
+    atMax
+      ? "Daily max reached"
+      : `Fed today ${dayTotal} of ${MAX_QUARTERS}. Tap wedges to add this feeding.`
+  );
 }
 
 function applyState(state) {
@@ -67,36 +108,41 @@ async function refresh() {
   }
 }
 
-btnAmountMinus.addEventListener("click", function () {
-  feedAmount = clampFeedAmount(feedAmount - 1, dayTotal);
-  paintFeedAmount();
+wedgePaths.forEach(function (el) {
+  const index = Number.parseInt(el.getAttribute("data-wedge"), 10);
+  el.setAttribute("role", "button");
+  el.addEventListener("click", function (e) {
+    e.preventDefault();
+    onWedgeTap(index);
+  });
+  el.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      onWedgeTap(index);
+    }
+  });
 });
 
-btnAmountPlus.addEventListener("click", function () {
-  feedAmount = clampFeedAmount(feedAmount + 1, dayTotal);
-  paintFeedAmount();
-});
-
-btnLog.addEventListener("click", async function () {
-  const quarters = clampFeedAmount(feedAmount, dayTotal);
-  if (dayTotal + quarters > MAX_QUARTERS) return;
+btnTreat.addEventListener("click", async function () {
+  if (pendingQuarters > 0) return;
   try {
-    applyState(await logFeedEvent(quarters));
+    applyState(await logTreatEvent());
   } catch (err) {
-    console.error("Failed to log feed:", err);
+    console.error("Failed to log treat:", err);
   }
 });
 
 btnUndo.addEventListener("click", async function () {
+  if (pendingQuarters > 0) return;
   try {
-    applyState(await undoLastFeed());
+    applyState(await undoLastEvent());
   } catch (err) {
     console.error("Failed to undo:", err);
   }
 });
 
 btnReset.addEventListener("click", async function () {
-  if (events.length === 0) return;
+  if (events.length === 0 || pendingQuarters > 0) return;
   if (!window.confirm("Clear all of today's feed logs?")) return;
   try {
     applyState(await clearTodayFeeds());

@@ -1,4 +1,4 @@
-import { loadRecentLogs, groupEventsByPacificDay, sumQuarters } from "./store.js";
+import { loadRecentLogs, groupEventsByPacificDay, sumQuarters, KIND_TREAT } from "./store.js";
 import {
   formatPacificTime,
   formatPacificDayHeading,
@@ -67,7 +67,8 @@ function renderDays(groups) {
       time.textContent = formatPacificTime(when);
       const amount = document.createElement("span");
       amount.className = "logs-entry-amount";
-      amount.textContent = formatQuarters(event.quarters);
+      amount.textContent =
+        event.kind === KIND_TREAT ? "treat" : formatQuarters(event.quarters);
       li.append(time, document.createTextNode(" · "), amount);
       list.appendChild(li);
     }

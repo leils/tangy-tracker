@@ -1,5 +1,10 @@
 import { db } from "./firebase.js";
-import { pacificDayBounds, lastNDaysPacificBounds, pacificYmd } from "./pacific.js";
+import {
+  pacificDayBounds,
+  lastNDaysPacificBounds,
+  pacificFeedingDayYmd,
+  pacificMinuteKey,
+} from "./pacific.js";
 import {
   collection,
   query,
@@ -18,6 +23,9 @@ const COLLECTION = "feedEvents";
 const DAILY_MAX = 12;
 const LOG_HISTORY_DAYS = 3;
 
+export const KIND_FEED = "feed";
+export const KIND_TREAT = "treat";
+
 function todayQuery() {
   const { start, end } = pacificDayBounds();
   return query(
@@ -35,15 +43,18 @@ function docToEvent(docSnap) {
     createdAt && typeof createdAt.toDate === "function"
       ? createdAt.toDate().toISOString()
       : new Date().toISOString();
+  const kind = data.kind === KIND_TREAT ? KIND_TREAT : KIND_FEED;
   return {
     id: docSnap.id,
-    quarters: data.quarters,
+    kind,
+    quarters: kind === KIND_FEED ? data.quarters : 0,
     createdAt: iso,
   };
 }
 
 export function sumQuarters(events) {
   return events.reduce(function (n, e) {
+    if (e.kind === KIND_TREAT) return n;
     return n + e.quarters;
   }, 0);
 }
@@ -54,26 +65,51 @@ export async function loadTodayState() {
   return { events, total: sumQuarters(events) };
 }
 
-export async function logFeedEvent(quarters) {
-  const q = Math.floor(quarters);
-  if (!Number.isFinite(q) || q < 1) {
+export async function logOrMergeFeedEvent(quarters) {
+  const batch = Math.floor(quarters);
+  if (!Number.isFinite(batch) || batch < 1) {
     throw new Error("quarters must be a positive integer");
   }
 
-  const { total } = await loadTodayState();
-  if (total + q > DAILY_MAX) {
+  const state = await loadTodayState();
+  if (state.total + batch > DAILY_MAX) {
     throw new Error("exceeds daily max");
   }
 
+  let writeQuarters = batch;
+  const minuteKey = pacificMinuteKey(new Date());
+  const last = state.events[state.events.length - 1];
+  if (
+    last &&
+    last.kind === KIND_FEED &&
+    pacificMinuteKey(new Date(last.createdAt)) === minuteKey
+  ) {
+    writeQuarters = last.quarters + batch;
+    if (writeQuarters > DAILY_MAX) {
+      throw new Error("exceeds daily max");
+    }
+    await deleteDoc(doc(db, COLLECTION, last.id));
+  }
+
   await addDoc(collection(db, COLLECTION), {
-    quarters: q,
+    kind: KIND_FEED,
+    quarters: writeQuarters,
     createdAt: serverTimestamp(),
   });
 
   return loadTodayState();
 }
 
-export async function undoLastFeed() {
+export async function logTreatEvent() {
+  await addDoc(collection(db, COLLECTION), {
+    kind: KIND_TREAT,
+    quarters: 0,
+    createdAt: serverTimestamp(),
+  });
+  return loadTodayState();
+}
+
+export async function undoLastEvent() {
   const { events } = await loadTodayState();
   if (events.length === 0) {
     return loadTodayState();
@@ -114,7 +150,7 @@ export function groupEventsByPacificDay(events) {
   const groups = new Map();
   for (const event of events) {
     const when = new Date(event.createdAt);
-    const ymd = pacificYmd(when);
+    const ymd = pacificFeedingDayYmd(when);
     if (!groups.has(ymd)) groups.set(ymd, []);
     groups.get(ymd).push(event);
   }

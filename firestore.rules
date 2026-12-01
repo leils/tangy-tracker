@@ -5,20 +5,49 @@ service cloud.firestore {
     match /feedEvents/{eventId} {
       allow read: if true;
 
-      allow create: if request.resource.data.keys().hasOnly(["quarters", "createdAt"])
-        && request.resource.data.quarters is int
-        && request.resource.data.quarters >= 1
-        && request.resource.data.quarters <= 12
-        && request.resource.data.createdAt == request.time;
+      allow create: if request.resource.data.keys().hasOnly(["kind", "quarters", "createdAt"])
+        && request.resource.data.createdAt == request.time
+        && (
+          (
+            request.resource.data.kind == "feed"
+            && request.resource.data.quarters is int
+            && request.resource.data.quarters >= 1
+            && request.resource.data.quarters <= 12
+          )
+          || (
+            request.resource.data.kind == "treat"
+            && request.resource.data.quarters is int
+            && request.resource.data.quarters == 0
+          )
+        );
 
       allow update: if false;
 
-      // Undo / clear-today only touch recent docs; block wiping older log history.
-      allow delete: if resource.data.keys().hasOnly(["quarters", "createdAt"])
-        && resource.data.quarters is int
-        && resource.data.quarters >= 1
-        && resource.data.quarters <= 12
-        && resource.data.createdAt >= request.time - duration.value(48, 'h');
+      allow delete: if resource.data.createdAt >= request.time - duration.value(48, 'h')
+        && (
+          (
+            resource.data.keys().hasOnly(["quarters", "createdAt"])
+            && resource.data.quarters is int
+            && resource.data.quarters >= 1
+            && resource.data.quarters <= 12
+          )
+          || (
+            resource.data.keys().hasOnly(["kind", "quarters", "createdAt"])
+            && (
+              (
+                resource.data.kind == "feed"
+                && resource.data.quarters is int
+                && resource.data.quarters >= 1
+                && resource.data.quarters <= 12
+              )
+              || (
+                resource.data.kind == "treat"
+                && resource.data.quarters is int
+                && resource.data.quarters == 0
+              )
+            )
+          )
+        );
     }
 
   }

@@ -26,28 +26,16 @@
         <span id="counter" class="counter" aria-live="polite" aria-atomic="true">0</span>
       </p>
 
-      <div class="feed-amount" role="group" aria-label="Quarters this feeding">
-        <span class="feed-amount-label">this feed</span>
-        <button type="button" id="btn-amount-minus" class="btn btn-amount" aria-label="Fewer quarters">−</button>
-        <span id="feed-amount" class="feed-amount-value" aria-live="polite">1</span>
-        <button type="button" id="btn-amount-plus" class="btn btn-amount" aria-label="More quarters">+</button>
-      </div>
+      <p class="viz-hint">tap wedges · logs when you pause</p>
 
-      <div class="controls" role="group" aria-label="Log feeding">
-        <button type="button" id="btn-log" class="btn btn-log">log feed</button>
-        <div class="controls-secondary">
-          <button type="button" id="btn-undo" class="btn btn-ghost">undo last</button>
-          <button type="button" id="btn-reset" class="btn btn-ghost">reset today</button>
-        </div>
-      </div>
-
-      <div id="feed-viz" class="feed-viz" aria-hidden="true">
+      <div id="feed-viz" class="feed-viz">
         <svg
           id="feed-viz-svg"
           class="feed-viz-svg"
           viewBox="0 0 100 288"
           xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
+          role="img"
+          aria-label="Fed today 0 of 12. Tap wedges to add this feeding."
         >
           <g class="quarter-can-stack">
             <g class="quarter-can-ring" data-ring="0">
@@ -131,6 +119,14 @@
           </g>
         </svg>
       </div>
+
+      <div class="controls" role="group" aria-label="Actions">
+        <button type="button" id="btn-treat" class="btn btn-treat">log treat</button>
+        <div class="controls-secondary">
+          <button type="button" id="btn-undo" class="btn btn-ghost">undo last</button>
+          <button type="button" id="btn-reset" class="btn btn-ghost">reset today</button>
+        </div>
+      </div>
     </main>
 
     <div id="logs-backdrop" class="logs-backdrop" hidden></div>
@@ -143,7 +139,7 @@
       <header class="logs-panel-header">
         <div class="logs-panel-heading">
           <h2 id="logs-panel-title" class="logs-panel-title">Last 3 days</h2>
-          <p class="logs-panel-sub">Pacific time</p>
+          <p class="logs-panel-sub">Pacific · day starts 4am</p>
         </div>
         <button type="button" id="btn-logs-close" class="btn btn-ghost btn-logs-close">close</button>
       </header>
