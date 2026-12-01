@@ -29,6 +29,10 @@ function formatQuarters(n) {
   return n === 1 ? "1 q" : `${n} q`;
 }
 
+function formatCans(n) {
+  return n === 1 ? "1 can" : `${n} cans`;
+}
+
 function renderDays(groups) {
   elList.replaceChildren();
   const keys = orderedDayKeys();
@@ -48,7 +52,7 @@ function renderDays(groups) {
 
     const total = document.createElement("span");
     total.className = "logs-day-total";
-    total.textContent = formatQuarters(sumQuarters(dayEvents));
+    total.textContent = formatCans(sumQuarters(dayEvents)/4);
     heading.append(total);
 
     const list = document.createElement("ul");

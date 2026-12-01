@@ -77,19 +77,13 @@ function syncWedges() {
 }
 
 function paint() {
-  elCounter.textContent = String(dayTotal);
+  elCounter.textContent = String(dayTotal/4);
   syncWedges();
   const atMax = dayTotal + pendingQuarters >= MAX_QUARTERS;
   const busy = pendingQuarters > 0;
   btnTreat.disabled = busy;
   btnUndo.disabled = events.length === 0 || busy;
   btnReset.disabled = events.length === 0 || busy;
-  elFeedVizSvg.setAttribute(
-    "aria-label",
-    atMax
-      ? "Daily max reached"
-      : `Fed today ${dayTotal} of ${MAX_QUARTERS}. Tap wedges to add this feeding.`
-  );
 }
 
 function applyState(state) {
