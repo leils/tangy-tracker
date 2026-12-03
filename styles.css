@@ -195,6 +195,10 @@ body {
   max-width: min(26vw, 10rem);
 }
 
+.feed-viz-svg .treat-dot {
+  fill: #d4d4d4;
+}
+
 .feed-viz-svg .quarter-circle.wedge {
   fill: #000000;
   stroke: #ffffff;
@@ -234,7 +238,7 @@ body {
   }
 
   .feed-viz-svg {
-    max-width: min(30vw, 12rem);
+    max-width: min(50vw, 12rem);
   }
 }
 

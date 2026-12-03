@@ -4,6 +4,7 @@ import {
   loadTodayState,
   undoLastEvent,
   clearTodayFeeds,
+  KIND_TREAT,
 } from "./store.js";
 import { refreshLogsPanelIfOpen } from "./logs-panel.js";
 
@@ -15,7 +16,13 @@ const btnTreat = document.getElementById("btn-treat");
 const btnUndo = document.getElementById("btn-undo");
 const btnReset = document.getElementById("btn-reset");
 const elFeedVizSvg = document.getElementById("feed-viz-svg");
+const elTreatDots = document.getElementById("treat-dots");
 const wedgePaths = document.querySelectorAll("#feed-viz [data-wedge]");
+
+const TREAT_DOT_R = 3;
+const TREAT_ROW_CY = 296;
+const TREAT_ROW_LEFT = 8;
+const TREAT_ROW_RIGHT = 92;
 
 let dayTotal = 0;
 let events = [];
@@ -56,6 +63,41 @@ function onWedgeTap(index) {
   scheduleFlush();
 }
 
+function syncTreatDots() {
+  if (!elTreatDots) return;
+  const count = events.filter(function (e) {
+    return e.kind === KIND_TREAT;
+  }).length;
+  elTreatDots.replaceChildren();
+  if (count === 0) {
+    elTreatDots.setAttribute("hidden", "");
+    return;
+  }
+  elTreatDots.removeAttribute("hidden");
+
+  const idealGap = 5;
+  const minGap = 1;
+  const idealStep = TREAT_DOT_R * 2 + idealGap;
+  const span = TREAT_ROW_RIGHT - TREAT_ROW_LEFT - TREAT_DOT_R * 2;
+  let step = idealStep;
+  if (count > 1) {
+    const needed = (count - 1) * idealStep;
+    if (needed > span) {
+      step = Math.max(TREAT_DOT_R * 2 + minGap, span / (count - 1));
+    }
+  }
+
+  const svgNs = "http://www.w3.org/2000/svg";
+  for (let i = 0; i < count; i++) {
+    const circle = document.createElementNS(svgNs, "circle");
+    circle.setAttribute("class", "treat-dot");
+    circle.setAttribute("cx", String(TREAT_ROW_LEFT + TREAT_DOT_R + i * step));
+    circle.setAttribute("cy", String(TREAT_ROW_CY));
+    circle.setAttribute("r", String(TREAT_DOT_R));
+    elTreatDots.appendChild(circle);
+  }
+}
+
 function syncWedges() {
   if (elFeedVizSvg) {
     elFeedVizSvg.dataset.count = String(dayTotal + pendingQuarters);
@@ -78,6 +120,7 @@ function syncWedges() {
 
 function paint() {
   elCounter.textContent = String(dayTotal/4);
+  syncTreatDots();
   syncWedges();
   const atMax = dayTotal + pendingQuarters >= MAX_QUARTERS;
   const busy = pendingQuarters > 0;
