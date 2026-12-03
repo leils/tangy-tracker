@@ -192,7 +192,7 @@ body {
   height: 100%;
   width: auto;
   max-height: 100%;
-  max-width: min(26vw, 5.25rem);
+  max-width: min(26vw, 10rem);
 }
 
 .feed-viz-svg .quarter-circle.wedge {
@@ -234,7 +234,7 @@ body {
   }
 
   .feed-viz-svg {
-    max-width: min(30vw, 6rem);
+    max-width: min(30vw, 12rem);
   }
 }
 
