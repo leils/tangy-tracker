@@ -5,19 +5,29 @@ service cloud.firestore {
     match /feedEvents/{eventId} {
       allow read: if true;
 
-      allow create: if request.resource.data.keys().hasOnly(["kind", "quarters", "createdAt"])
-        && request.resource.data.createdAt == request.time
+      allow create: if request.resource.data.createdAt == request.time
         && (
           (
-            request.resource.data.kind == "feed"
+            request.resource.data.keys().hasOnly(["kind", "quarters", "createdAt"])
+            && request.resource.data.kind == "feed"
             && request.resource.data.quarters is int
             && request.resource.data.quarters >= 1
             && request.resource.data.quarters <= 12
           )
           || (
-            request.resource.data.kind == "treat"
+            request.resource.data.keys().hasOnly(["kind", "quarters", "createdAt"])
+            && request.resource.data.kind == "treat"
             && request.resource.data.quarters is int
             && request.resource.data.quarters == 0
+          )
+          || (
+            request.resource.data.keys().hasOnly(["kind", "quarters", "text", "createdAt"])
+            && request.resource.data.kind == "note"
+            && request.resource.data.quarters is int
+            && request.resource.data.quarters == 0
+            && request.resource.data.text is string
+            && request.resource.data.text.size() > 0
+            && request.resource.data.text.size() <= 500
           )
         );
 
@@ -46,6 +56,15 @@ service cloud.firestore {
                 && resource.data.quarters == 0
               )
             )
+          )
+          || (
+            resource.data.keys().hasOnly(["kind", "quarters", "text", "createdAt"])
+            && resource.data.kind == "note"
+            && resource.data.quarters is int
+            && resource.data.quarters == 0
+            && resource.data.text is string
+            && resource.data.text.size() > 0
+            && resource.data.text.size() <= 500
           )
         );
     }

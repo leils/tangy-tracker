@@ -16,15 +16,16 @@ import {
   doc,
   serverTimestamp,
   Timestamp,
-  writeBatch,
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const COLLECTION = "feedEvents";
 const DAILY_MAX = 12;
-const LOG_HISTORY_DAYS = 3;
+const LOG_HISTORY_DAYS = 5;
+const NOTE_MAX_LENGTH = 500;
 
 export const KIND_FEED = "feed";
 export const KIND_TREAT = "treat";
+export const KIND_NOTE = "note";
 
 function todayQuery() {
   const { start, end } = pacificDayBounds();
@@ -43,18 +44,25 @@ function docToEvent(docSnap) {
     createdAt && typeof createdAt.toDate === "function"
       ? createdAt.toDate().toISOString()
       : new Date().toISOString();
-  const kind = data.kind === KIND_TREAT ? KIND_TREAT : KIND_FEED;
-  return {
+  let kind = KIND_FEED;
+  if (data.kind === KIND_TREAT) kind = KIND_TREAT;
+  else if (data.kind === KIND_NOTE) kind = KIND_NOTE;
+
+  const event = {
     id: docSnap.id,
     kind,
     quarters: kind === KIND_FEED ? data.quarters : 0,
     createdAt: iso,
   };
+  if (kind === KIND_NOTE) {
+    event.text = typeof data.text === "string" ? data.text : "";
+  }
+  return event;
 }
 
 export function sumQuarters(events) {
   return events.reduce(function (n, e) {
-    if (e.kind === KIND_TREAT) return n;
+    if (e.kind === KIND_TREAT || e.kind === KIND_NOTE) return n;
     return n + e.quarters;
   }, 0);
 }
@@ -109,6 +117,23 @@ export async function logTreatEvent() {
   return loadTodayState();
 }
 
+export async function logNoteEvent(text) {
+  const trimmed = String(text).trim();
+  if (!trimmed) {
+    throw new Error("note text is required");
+  }
+  if (trimmed.length > NOTE_MAX_LENGTH) {
+    throw new Error("note exceeds max length");
+  }
+  await addDoc(collection(db, COLLECTION), {
+    kind: KIND_NOTE,
+    quarters: 0,
+    text: trimmed,
+    createdAt: serverTimestamp(),
+  });
+  return loadTodayState();
+}
+
 export async function undoLastEvent() {
   const { events } = await loadTodayState();
   if (events.length === 0) {
@@ -117,20 +142,6 @@ export async function undoLastEvent() {
 
   const last = events[events.length - 1];
   await deleteDoc(doc(db, COLLECTION, last.id));
-  return loadTodayState();
-}
-
-export async function clearTodayFeeds() {
-  const snapshot = await getDocs(todayQuery());
-  if (snapshot.empty) {
-    return loadTodayState();
-  }
-
-  const batch = writeBatch(db);
-  snapshot.docs.forEach(function (docSnap) {
-    batch.delete(docSnap.ref);
-  });
-  await batch.commit();
   return loadTodayState();
 }
 

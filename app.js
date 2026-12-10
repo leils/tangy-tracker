@@ -3,7 +3,7 @@ import {
   logTreatEvent,
   loadTodayState,
   undoLastEvent,
-  clearTodayFeeds,
+  logNoteEvent,
   KIND_TREAT,
 } from "./store.js";
 import { refreshLogsPanelIfOpen } from "./logs-panel.js";
@@ -14,7 +14,7 @@ const FLUSH_MS = 650;
 const elCounter = document.getElementById("counter");
 const btnTreat = document.getElementById("btn-treat");
 const btnUndo = document.getElementById("btn-undo");
-const btnReset = document.getElementById("btn-reset");
+const btnNote = document.getElementById("btn-note");
 const elFeedVizSvg = document.getElementById("feed-viz-svg");
 const elTreatDots = document.getElementById("treat-dots");
 const wedgePaths = document.querySelectorAll("#feed-viz [data-wedge]");
@@ -126,7 +126,7 @@ function paint() {
   const busy = pendingQuarters > 0;
   btnTreat.disabled = busy;
   btnUndo.disabled = events.length === 0 || busy;
-  btnReset.disabled = events.length === 0 || busy;
+  btnNote.disabled = busy;
 }
 
 function applyState(state) {
@@ -178,13 +178,16 @@ btnUndo.addEventListener("click", async function () {
   }
 });
 
-btnReset.addEventListener("click", async function () {
-  if (events.length === 0 || pendingQuarters > 0) return;
-  if (!window.confirm("Clear all of today's feed logs?")) return;
+btnNote.addEventListener("click", async function () {
+  if (pendingQuarters > 0) return;
+  const raw = window.prompt("Note");
+  if (raw === null) return;
+  const text = raw.trim();
+  if (!text) return;
   try {
-    applyState(await clearTodayFeeds());
+    applyState(await logNoteEvent(text));
   } catch (err) {
-    console.error("Failed to reset:", err);
+    console.error("Failed to log note:", err);
   }
 });
 
